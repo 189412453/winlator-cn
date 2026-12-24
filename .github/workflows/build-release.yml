@@ -98,11 +98,11 @@ jobs:
           VERSION_NAME: ${{ steps.meta.outputs.version_name }}
           UPSTREAM_SHA: ${{ steps.meta.outputs.upstream_sha }}
         run: |
-          jq -n \\
-            --argjson versionCode "$VERSION_CODE" \\
-            --arg versionName "$VERSION_NAME" \\
-            --arg apkUrl "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK_NAME" \\
-            --arg changelog "基于上游 Winlator $UPSTREAM_SHA 构建；加入中文界面、直接导入 EXE/游戏文件夹和应用内更新。" \\
+          jq -n \
+            --argjson versionCode "$VERSION_CODE" \
+            --arg versionName "$VERSION_NAME" \
+            --arg apkUrl "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK_NAME" \
+            --arg changelog "基于上游 Winlator $UPSTREAM_SHA 构建；加入中文界面、直接导入 EXE/游戏文件夹和应用内更新。" \
             '{versionCode:$versionCode,versionName:$versionName,apkUrl:$apkUrl,changelog:$changelog}' > update.json
 
       - name: Publish GitHub release

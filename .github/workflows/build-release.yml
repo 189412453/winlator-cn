@@ -31,6 +31,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+          with:
+            packages: 'platform-tools'
 
       - name: Install Android build tools
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;24.0.8215888" "cmake;3.22.1"
@@ -42,10 +44,12 @@ jobs:
         run: |
           git clone --recursive --depth 1 https://github.com/brunodev85/winlator.git source
           git -C source/app apply "$GITHUB_WORKSPACE/patches/app.patch"
+          
 
           upstream_version=$(sed -n 's/.*versionName[[:space:]]*"\([^"]*\)".*/\1/p' source/app/app/build.gradle | head -1)
           version_code=$((100000 + GITHUB_RUN_NUMBER))
           version_name="${upstream_version}-CN.${GITHUB_RUN_NUMBER}"
+          
           sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode ${version_code}/; s/versionName[[:space:]]+\"[^\"]*\"/versionName \"${version_name}\"/" source/app/app/build.gradle
 
           upstream_sha=$(git -C source rev-parse HEAD)
@@ -57,6 +61,7 @@ jobs:
           echo "apk_name=${apk_name}" >> "$GITHUB_OUTPUT"
           echo "upstream_sha=${upstream_sha}" >> "$GITHUB_OUTPUT"
 
+          
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "should_build=false" >> "$GITHUB_OUTPUT"
             echo "Release $tag already exists; nothing to publish."

@@ -1,17 +1,10 @@
 diff --git a/app/src/main/java/com/winlator/ShortcutsFragment.java b/app/src/main/java/com/winlator/ShortcutsFragment.java
+index f71dcb9..7e3bc3b 100644
 --- a/app/src/main/java/com/winlator/ShortcutsFragment.java
 +++ b/app/src/main/java/com/winlator/ShortcutsFragment.java
-@@ -1,5 +1,6 @@
- package com.winlator;
- 
+@@ -2,0 +3 @@ package com.winlator;
 +import android.app.Activity;
- import android.content.Context;
- import android.content.ContentResolver;
- import android.content.Intent;
-@@ -89,7 +90,18 @@
- 
-     private void createFolder() {
-         clearClipboard();
+@@ -92 +93,12 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
 -        if (manager.getContainers().isEmpty()) return;
 +        if (manager.getContainers().isEmpty()) {
 +            if (!RootFS.find(getContext()).isValid()) {
@@ -25,17 +18,10 @@ diff --git a/app/src/main/java/com/winlator/ShortcutsFragment.java b/app/src/mai
 +    }
 +
 +    private void showCreateFolderDialog() {
-         CreateFolderDialog createFolderDialog = new CreateFolderDialog(manager);
-         createFolderDialog.setOnCreateFolderListener((container, name) -> {
-             File desktopDir = new File(container.getUserDir(), "Desktop");
-@@ -258,30 +270,40 @@
-     }
- 
-     private void importGameIntoContainer(Uri uri, boolean folder, Container container) {
+@@ -260,0 +273,2 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
 +        Activity activity = getActivity();
 +        if (activity == null || container == null) return;
-         preloaderDialog.show(R.string.importing_game);
-         Executors.newSingleThreadExecutor().execute(() -> {
+@@ -263,22 +277,30 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
 -            File gamesDir = new File(container.getRootDir(), ".wine/drive_c/ImportedGames");
 -            String gameName = sanitizeName(getDocumentName(uri, folder));
 -            if (gameName.isEmpty()) gameName = getString(R.string.imported_game);
@@ -88,13 +74,7 @@ diff --git a/app/src/main/java/com/winlator/ShortcutsFragment.java b/app/src/mai
 +                    AppUtils.showToast(getContext(), R.string.import_game_failed);
 +                });
 +            }
-         });
-     }
- 
-@@ -295,9 +317,15 @@
-     }
- 
-     private boolean copyDocumentTree(Uri treeUri, File destinationDir, ArrayList<File> executables) {
+@@ -298,3 +320,9 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
 -        if (!destinationDir.mkdirs()) return false;
 -        String documentId = DocumentsContract.getTreeDocumentId(treeUri);
 -        return copyDocumentChildren(treeUri, documentId, destinationDir, executables);
@@ -107,56 +87,28 @@ diff --git a/app/src/main/java/com/winlator/ShortcutsFragment.java b/app/src/mai
 +        catch (Exception e) {
 +            return false;
 +        }
-     }
- 
-     private boolean copyDocumentChildren(Uri treeUri, String parentDocumentId, File destinationDir,
-@@ -316,7 +344,8 @@
- 
-                 File destination = new File(destinationDir, name);
-                 if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mimeType)) {
+@@ -319 +347,2 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
 -                    if (!destination.mkdirs() || !copyDocumentChildren(treeUri, documentId, destination, executables)) return false;
 +                    if ((!destination.exists() && !destination.mkdirs()) ||
 +                        !copyDocumentChildren(treeUri, documentId, destination, executables)) return false;
-                 }
-                 else {
-                     Uri documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId);
-@@ -334,14 +363,18 @@
-     private boolean copyUriToFile(Uri uri, File destination) {
-         File parent = destination.getParentFile();
-         if (parent != null && !parent.exists() && !parent.mkdirs()) return false;
+@@ -337 +366,4 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
 -        try (InputStream input = new BufferedInputStream(getContext().getContentResolver().openInputStream(uri));
 +        try {
 +            InputStream rawInput = getContext().getContentResolver().openInputStream(uri);
 +            if (rawInput == null) return false;
 +            try (InputStream input = new BufferedInputStream(rawInput);
-              OutputStream output = new BufferedOutputStream(new FileOutputStream(destination))) {
-             byte[] buffer = new byte[8192];
-             int count;
-             while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-             return true;
+@@ -342,0 +375 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
 +            }
-         }
+@@ -344 +377 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
 -        catch (IOException e) {
 +        catch (Exception e) {
-             return false;
-         }
-     }
-
 diff --git a/app/src/main/java/com/winlator/core/HttpUtils.java b/app/src/main/java/com/winlator/core/HttpUtils.java
+index 410e923..6ce7062 100644
 --- a/app/src/main/java/com/winlator/core/HttpUtils.java
 +++ b/app/src/main/java/com/winlator/core/HttpUtils.java
-@@ -5,6 +5,7 @@
- import java.io.BufferedInputStream;
- import java.io.File;
- import java.io.FileOutputStream;
+@@ -7,0 +8 @@ import java.io.FileOutputStream;
 +import java.io.IOException;
- import java.io.InputStream;
- import java.io.OutputStream;
- import java.net.HttpURLConnection;
-@@ -14,13 +15,34 @@
- import java.util.concurrent.atomic.AtomicBoolean;
- 
- public abstract class HttpUtils {
+@@ -16,0 +18,23 @@ public abstract class HttpUtils {
 +    private static HttpURLConnection openConnection(String url) throws IOException {
 +        String currentUrl = url;
 +        for (int redirect = 0; redirect < 6; redirect++) {
@@ -179,10 +131,9 @@ diff --git a/app/src/main/java/com/winlator/core/HttpUtils.java b/app/src/main/j
 +        }
 +        throw new IOException("Too many redirects");
 +    }
-+
-     private static void downloadAsync(String url, Callback<String> onDownloadComplete) {
+@@ -17,0 +42 @@ public abstract class HttpUtils {
 +        HttpURLConnection connection = null;
-         try {
+@@ -19,5 +44,2 @@ public abstract class HttpUtils {
 -            HttpURLConnection connection = (HttpURLConnection)(new URL(url)).openConnection();
 -            connection.setConnectTimeout(15000);
 -            connection.setReadTimeout(30000);
@@ -190,26 +141,13 @@ diff --git a/app/src/main/java/com/winlator/core/HttpUtils.java b/app/src/main/j
 -            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
 +            connection = openConnection(url);
 +            if (connection.getResponseCode() < 200 || connection.getResponseCode() >= 300) {
-                 onDownloadComplete.call(null);
-                 return;
-             }
-@@ -34,6 +56,9 @@
-         catch (Exception e) {
-             onDownloadComplete.call(null);
-         }
+@@ -36,0 +59,3 @@ public abstract class HttpUtils {
 +        finally {
 +            if (connection != null) connection.disconnect();
 +        }
-     }
- 
-     public static void download(final String url, final Callback<String> onDownloadComplete) {
-@@ -41,13 +66,11 @@
-     }
- 
-     private static void downloadAsync(String url, File destination, AtomicBoolean interruptRef, Callback<Integer> onPublishProgress, Callback<Boolean> onDownloadComplete) {
+@@ -43,0 +69 @@ public abstract class HttpUtils {
 +        HttpURLConnection connection = null;
-         try {
-             interruptRef.set(false);
+@@ -46,5 +72,2 @@ public abstract class HttpUtils {
 -            HttpURLConnection connection = (HttpURLConnection)(new URL(url)).openConnection();
 -            connection.setConnectTimeout(15000);
 -            connection.setReadTimeout(30000);
@@ -217,16 +155,7 @@ diff --git a/app/src/main/java/com/winlator/core/HttpUtils.java b/app/src/main/j
 -            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
 +            connection = openConnection(url);
 +            if (connection.getResponseCode() < 200 || connection.getResponseCode() >= 300) {
-                 onDownloadComplete.call(false);
-                 return;
-             }
-@@ -75,6 +98,9 @@
-         catch (Exception e) {
-             onDownloadComplete.call(false);
-         }
+@@ -77,0 +101,3 @@ public abstract class HttpUtils {
 +        finally {
 +            if (connection != null) connection.disconnect();
 +        }
-     }
- 
-     public static void download(final Activity activity, final String url, final File destination, final Callback<Boolean> onDownloadComplete) {

@@ -153,6 +153,121 @@ jobs:
           s = s.replace("        catch (Exception e) {\n            return false;\n        }\n    }\n\n    private String getDocumentName", "        catch (Throwable e) {\n            return false;\n        }\n    }\n\n    private String getDocumentName", 1)
           p.write_text(s)
           PY
+                    python3 - <<'PY'
+          from pathlib import Path
+          p = Path("source/app/app/src/main/java/com/winlator/core/UpdateManager.java")
+          s = p.read_text()
+          old = "    private static final long CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L;"
+          new = old + "\n    private static final String FALLBACK_UPDATE_MANIFEST_URL = \"https://github.com/189412453/winlator-cn/releases/latest/download/update.json\";"
+          if old not in s:
+              raise SystemExit("update interval marker not found")
+          s = s.replace(old, new, 1)
+          old_call = "        HttpUtils.download(UPDATE_MANIFEST_URL, response -> {"
+          new_call = "        downloadManifest(response -> {"
+          if old_call not in s:
+              raise SystemExit("manifest download call not found")
+          s = s.replace(old_call, new_call, 1)
+          marker = "    private static void showMessage(Activity activity, int messageResId) {"
+          methods = """    private static void downloadManifest(Callback<String> callback) {
+                  downloadManifest(callback, 0);
+              }
+          
+              private static void downloadManifest(Callback<String> callback, int index) {
+                  String[] urls = new String[]{UPDATE_MANIFEST_URL, FALLBACK_UPDATE_MANIFEST_URL};
+                  if (index >= urls.length) {
+            callback.call(null);
+            return;
+                  }
+                  String baseUrl = urls[index];
+                  String separator = baseUrl.contains("?") ? "&" : "?";
+                  HttpUtils.download(baseUrl + separator + "cache_bust=" + System.currentTimeMillis(), response -> {
+            try {
+                if (response != null && !response.trim().isEmpty()) {
+                    new JSONObject(response);
+                    callback.call(response);
+                    return;
+                }
+            }
+            catch (Exception ignored) {}
+            downloadManifest(callback, index + 1);
+                  });
+              }
+          
+          """
+          if marker not in s:
+              raise SystemExit("update message marker not found")
+          s = s.replace(marker, methods + marker, 1)
+          p.write_text(s)
+          PY
+                    python3 - <<'PY'
+          from pathlib import Path
+          p = Path("source/app/app/src/main/java/com/winlator/ShortcutsFragment.java")
+          s = p.read_text()
+          start = s.index("    private boolean copySingleDocument(")
+          end = s.index("    private boolean copyUriToFile(", start)
+          methods = """    private boolean copySingleDocument(Uri uri, File gameDir, ArrayList<File> executables) {
+                  String name = getDocumentName(uri, false);
+                  if (name == null || name.trim().isEmpty()) name = "imported.exe";
+                  name = sanitizeName(name);
+                  if (name.isEmpty() || !name.toLowerCase(Locale.ENGLISH).endsWith(".exe")) return false;
+                  File destination = new File(gameDir, name);
+                  if (!copyUriToFile(uri, destination)) return false;
+                  executables.add(destination);
+                  return true;
+              }
+          
+              private boolean copyDocumentTree(Uri treeUri, File destinationDir, ArrayList<File> executables) {
+                  try {
+            if (!destinationDir.exists() && !destinationDir.mkdirs()) return false;
+            String documentId = DocumentsContract.getTreeDocumentId(treeUri);
+            if (documentId == null || documentId.isEmpty()) return false;
+            return copyDocumentChildren(treeUri, documentId, destinationDir, executables);
+                  }
+                  catch (Throwable e) {
+            return false;
+                  }
+              }
+          
+              private boolean copyDocumentChildren(Uri treeUri, String parentDocumentId, File destinationDir,
+                                         ArrayList<File> executables) {
+                  try {
+            ContentResolver resolver = getContext().getContentResolver();
+            Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocumentId);
+            String[] projection = {DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE};
+            try (Cursor cursor = resolver.query(childrenUri, projection, null, null, null)) {
+                if (cursor == null) return false;
+                while (cursor.moveToNext()) {
+                    try {
+                        String documentId = cursor.getString(0);
+                        String name = sanitizeName(cursor.getString(1));
+                        String mimeType = cursor.getString(2);
+                        if (name.isEmpty()) continue;
+                        File destination = new File(destinationDir, name);
+                        if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mimeType)) {
+                            if (!destination.exists() && !destination.mkdirs()) continue;
+                            copyDocumentChildren(treeUri, documentId, destination, executables);
+                        }
+                        else {
+                            Uri documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId);
+                            if (copyUriToFile(documentUri, destination) &&
+                                name.toLowerCase(Locale.ENGLISH).endsWith(".exe")) executables.add(destination);
+                        }
+                    }
+                    catch (Throwable ignored) {}
+                }
+                return true;
+            }
+                  }
+                  catch (Throwable e) {
+            return false;
+                  }
+              }
+          
+          """
+          s = s[:start] + methods + s[end:]
+          p.write_text(s)
+          PY
                     upstream_version=11.3
           version_code=$((100000 + GITHUB_RUN_NUMBER))
           version_name=${upstream_version}-CN.${GITHUB_RUN_NUMBER}

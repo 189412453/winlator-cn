@@ -8,6 +8,9 @@ on:
       - '.github/workflows/build-release.yml'
       - 'patches/app.patch'
       - 'patches/import-entry-fix.patch'
+      - 'patches/import-update-stability-fix.patch'
+      - 'patches/update-fix.patch'
+      - 'patches/update-crash-fix.patch'
 permissions:
   contents: write
 concurrency:
@@ -41,6 +44,9 @@ jobs:
           git clone --recursive --depth 1 https://github.com/brunodev85/winlator.git source
           git -C source/app apply "$GITHUB_WORKSPACE/patches/app.patch"
           git -C source/app apply "$GITHUB_WORKSPACE/patches/import-entry-fix.patch"
+          git -C source/app apply "$GITHUB_WORKSPACE/patches/import-update-stability-fix.patch"
+          git -C source/app apply "$GITHUB_WORKSPACE/patches/update-fix.patch"
+          git -C source/app apply "$GITHUB_WORKSPACE/patches/update-crash-fix.patch"
           upstream_version=11.3
           version_code=$((100000 + GITHUB_RUN_NUMBER))
           version_name=${upstream_version}-CN.${GITHUB_RUN_NUMBER}

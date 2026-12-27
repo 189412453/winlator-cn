@@ -1,0 +1,87 @@
+diff --git a/app/src/main/java/com/winlator/ShortcutsFragment.java b/app/src/main/java/com/winlator/ShortcutsFragment.java
+index 6d8f307..11a59ee 100644
+--- a/app/src/main/java/com/winlator/ShortcutsFragment.java
++++ b/app/src/main/java/com/winlator/ShortcutsFragment.java
+@@ -161,12 +161,18 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
+     }
+ 
+     private void openImportPicker(boolean folder) {
+-        if (!com.winlator.xenvironment.RootFS.find(getContext()).isValid()) return;
++        if (!com.winlator.xenvironment.RootFS.find(getContext()).isValid()) {
++            AppUtils.showToast(getContext(), R.string.environment_not_ready);
++            return;
++        }
+ 
+         Intent intent = new Intent(folder ? Intent.ACTION_OPEN_DOCUMENT_TREE : Intent.ACTION_OPEN_DOCUMENT);
++        intent.addCategory(Intent.CATEGORY_OPENABLE);
+         if (!folder) {
+-            intent.addCategory(Intent.CATEGORY_OPENABLE);
+             intent.setType("*/*");
++            intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
++                "application/vnd.microsoft.portable-executable", "application/octet-stream"
++            });
+         }
+         else intent.putExtra("android.content.extra.SHOW_ADVANCED", true);
+         startActivityForResult(intent, folder ? IMPORT_GAME_FOLDER_REQUEST_CODE : IMPORT_GAME_REQUEST_CODE);
+diff --git a/app/src/main/res/menu/shortcuts_menu.xml b/app/src/main/res/menu/shortcuts_menu.xml
+index 7db0c0e..72e9e56 100644
+--- a/app/src/main/res/menu/shortcuts_menu.xml
++++ b/app/src/main/res/menu/shortcuts_menu.xml
+@@ -6,21 +6,23 @@
+         android:icon="@drawable/icon_action_bar_add"
+         android:id="@+id/menu_item_import_game"
+         android:title="@string/import_game"
+-        app:showAsAction="ifRoom" />
++        app:showAsAction="ifRoom|withText" />
+ 
+     <item
++        android:icon="@drawable/icon_action_bar_add"
+         android:id="@+id/menu_item_import_game_folder"
+-        android:title="@string/import_game_folder" />
++        android:title="@string/import_game_folder"
++        app:showAsAction="never" />
+ 
+     <item
+         android:icon="@drawable/icon_action_bar_new_folder"
+         android:id="@+id/menu_item_new_folder"
+         android:title="@string/new_folder"
+-        app:showAsAction="ifRoom" />
++        app:showAsAction="never" />
+ 
+     <item
+         android:icon="@drawable/icon_action_bar_list"
+         android:id="@+id/menu_item_view_style"
+         android:title="@string/view_style"
+-        app:showAsAction="ifRoom" />
++        app:showAsAction="never" />
+ </menu>
+diff --git a/app/src/main/res/values-zh-rCN/strings.xml b/app/src/main/res/values-zh-rCN/strings.xml
+index dc65d29..dd89399 100644
+--- a/app/src/main/res/values-zh-rCN/strings.xml
++++ b/app/src/main/res/values-zh-rCN/strings.xml
+@@ -297,8 +297,9 @@
+     <string name="present_mode">呈现模式</string>
+     <string name="async_pipeline_creation">异步创建管线</string>
+     <string name="file_location">文件位置</string>
+-    <string name="import_game">导入 EXE 游戏</string>
++    <string name="import_game">导入 EXE</string>
+     <string name="import_game_folder">导入游戏文件夹</string>
++    <string name="environment_not_ready">运行环境还没有安装完成，请安装完成后再试。</string>
+     <string name="importing_game">正在导入游戏……</string>
+     <string name="imported_game">导入的游戏</string>
+     <string name="default_container_name">主容器</string>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index f9744e6..9e426c6 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -367,8 +367,9 @@
+     <string name="present_mode">Present Mode</string>
+     <string name="async_pipeline_creation">Async pipeline creation</string>
+     <string name="file_location">File Location</string>
+-    <string name="import_game">Import EXE Game</string>
++    <string name="import_game">Import EXE</string>
+     <string name="import_game_folder">Import Game Folder</string>
++    <string name="environment_not_ready">The runtime environment is not ready yet. Please try again after installation finishes.</string>
+     <string name="importing_game">Importing game...</string>
+     <string name="imported_game">Imported Game</string>
+     <string name="default_container_name">Main Container</string>

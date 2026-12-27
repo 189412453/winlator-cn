@@ -26,7 +26,7 @@ index 11a59ee..7e3bc3b 100644
  import com.winlator.widget.FrameRating;
  import com.winlator.win32.MSLink;
  
-@@ -82,4 +82,14 @@
+@@ -82,5 +82,15 @@
      @Override
      public void onCreateOptionsMenu(Menu menu, MenuInflater menuInflater) {
          menuInflater.inflate(R.menu.shortcuts_menu, menu);
@@ -50,7 +50,7 @@ index 11a59ee..7e3bc3b 100644
 -        if (manager.getContainers().isEmpty()) return;
 +        if (manager.getContainers().isEmpty()) {
 +            if (!RootFS.find(getContext()).isValid()) {
-+                AppUtils.showToast(getContext(), "è¿è¡ç¯å¢å°æªåå¤å¥½");
++                AppUtils.showToast(getContext(), "Ã¨Â¿ÂÃ¨Â¡ÂÃ§ÂÂ¯Ã¥Â¢ÂÃ¥Â°ÂÃ¦ÂÂªÃ¥ÂÂÃ¥Â¤ÂÃ¥Â¥Â½");
 +                return;
 +            }
 +            createDefaultContainer(container -> showCreateFolderDialog());
@@ -85,7 +85,7 @@ index 11a59ee..7e3bc3b 100644
  
      private void importGame(Uri uri, boolean folder) {
 +        if (!RootFS.find(getContext()).isValid()) {
-+            AppUtils.showToast(getContext(), "è¿è¡ç¯å¢å°æªåå¤å¥½");
++            AppUtils.showToast(getContext(), "Ã¨Â¿ÂÃ¨Â¡ÂÃ§ÂÂ¯Ã¥Â¢ÂÃ¥Â°ÂÃ¦ÂÂªÃ¥ÂÂÃ¥Â¤ÂÃ¥Â¥Â½");
 +            waitForEnvironmentAndImport(uri, folder);
 +            return;
 +        }
@@ -110,7 +110,7 @@ index 11a59ee..7e3bc3b 100644
 +                    handler.postDelayed(this, 2000L);
 +                }
 +                else {
-+                    AppUtils.showToast(getContext(), "è¿è¡ç¯å¢å°æªåå¤å¥½");
++                    AppUtils.showToast(getContext(), "Ã¨Â¿ÂÃ¨Â¡ÂÃ§ÂÂ¯Ã¥Â¢ÂÃ¥Â°ÂÃ¦ÂÂªÃ¥ÂÂÃ¥Â¤ÂÃ¥Â¥Â½");
 +                }
 +            }
 +        };

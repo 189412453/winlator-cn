@@ -12,6 +12,7 @@ on:
       - 'patches/import-fix.patch'
       - 'patches/update-fix.patch'
       - 'patches/import-flow-fix.patch'
+      - 'patches/update-crash-fix.patch'
 
 permissions:
   contents: write
@@ -53,6 +54,7 @@ jobs:
           git -C source/app apply "${GITHUB_WORKSPACE}/patches/import-fix.patch"
           git -C source/app apply "${GITHUB_WORKSPACE}/patches/update-fix.patch"
           git -C source/app apply "${GITHUB_WORKSPACE}/patches/import-flow-fix.patch"
+          git -C source/app apply "${GITHUB_WORKSPACE}/patches/update-crash-fix.patch"
 
           upstream_version=$(sed -n 's/.*versionName[[:space:]]*"\([^" ]*\)".*/\1/p' source/app/app/build.gradle | head -1)
           version_code=$((100000 + GITHUB_RUN_NUMBER))

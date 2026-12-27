@@ -99,12 +99,21 @@ jobs:
           jq -n --argjson versionCode "$VERSION_CODE" --arg versionName "$VERSION_NAME" --arg apkUrl "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK_NAME" --arg changelog " Winlator $UPSTREAM_SHA " '{versionCode:$versionCode,versionName:$versionName,apkUrl:$apkUrl,changelog:$changelog}' > update.json
       - name: Publish update manifest to repository
         if: ${{steps.meta.outputs.should_build}}
+        env:
+          GH_TOKEN: ${{github.token}}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add update.json
-          git commit -m "Update in-app update manifest [skip ci]" || true
-          git push
+          content=$(base64 -w0 update.json)
+          for attempt in 1 2 3 4 5; do
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/contents/update.json" --jq .sha 2>/dev/null || true)
+            if [ -n "$sha" ]; then
+              gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/update.json" -f message="Update in-app update manifest [skip ci]" -f content="$content" -f sha="$sha" && exit 0
+            else
+              gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/update.json" -f message="Add in-app update manifest [skip ci]" -f content="$content" && exit 0
+            fi
+            sleep 2
+          done
+          echo "Unable to publish update manifest"
+          exit 1
       - name: Publish GitHub release
         if: ${{steps.meta.outputs.should_build}}
         uses: softprops/action-gh-release@v2

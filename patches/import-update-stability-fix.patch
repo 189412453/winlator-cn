@@ -1,0 +1,232 @@
+diff --git a/app/src/main/java/com/winlator/ShortcutsFragment.java b/app/src/main/java/com/winlator/ShortcutsFragment.java
+--- a/app/src/main/java/com/winlator/ShortcutsFragment.java
++++ b/app/src/main/java/com/winlator/ShortcutsFragment.java
+@@ -1,5 +1,6 @@
+ package com.winlator;
+ 
++import android.app.Activity;
+ import android.content.Context;
+ import android.content.ContentResolver;
+ import android.content.Intent;
+@@ -89,7 +90,18 @@
+ 
+     private void createFolder() {
+         clearClipboard();
+-        if (manager.getContainers().isEmpty()) return;
++        if (manager.getContainers().isEmpty()) {
++            if (!RootFS.find(getContext()).isValid()) {
++                AppUtils.showToast(getContext(), R.string.environment_not_ready);
++                return;
++            }
++            createDefaultContainer(container -> showCreateFolderDialog());
++            return;
++        }
++        showCreateFolderDialog();
++    }
++
++    private void showCreateFolderDialog() {
+         CreateFolderDialog createFolderDialog = new CreateFolderDialog(manager);
+         createFolderDialog.setOnCreateFolderListener((container, name) -> {
+             File desktopDir = new File(container.getUserDir(), "Desktop");
+@@ -258,30 +270,40 @@
+     }
+ 
+     private void importGameIntoContainer(Uri uri, boolean folder, Container container) {
++        Activity activity = getActivity();
++        if (activity == null || container == null) return;
+         preloaderDialog.show(R.string.importing_game);
+         Executors.newSingleThreadExecutor().execute(() -> {
+-            File gamesDir = new File(container.getRootDir(), ".wine/drive_c/ImportedGames");
+-            String gameName = sanitizeName(getDocumentName(uri, folder));
+-            if (gameName.isEmpty()) gameName = getString(R.string.imported_game);
+-            File gameDir = new File(gamesDir, gameName);
+-            int suffix = 2;
+-            while (gameDir.exists()) gameDir = new File(gamesDir, gameName+" "+suffix++);
+-
+-            ArrayList<File> executables = new ArrayList<>();
+-            boolean success = folder ? copyDocumentTree(uri, gameDir, executables)
+-                                     : copySingleDocument(uri, gameDir, executables);
+-            final File importedDir = gameDir;
+-            final String finalGameName = gameDir.getName();
+-            final boolean finalSuccess = success;
+-            getActivity().runOnUiThread(() -> {
+-                preloaderDialog.close();
+-                if (!finalSuccess || executables.isEmpty()) {
+-                    if (importedDir.exists()) com.winlator.core.FileUtils.delete(importedDir);
+-                    AppUtils.showToast(getContext(), R.string.no_exe_found);
+-                    return;
+-                }
+-                chooseExecutable(container, finalGameName, executables);
+-            });
++            try {
++                File gamesDir = new File(container.getRootDir(), ".wine/drive_c/ImportedGames");
++                String gameName = sanitizeName(getDocumentName(uri, folder));
++                if (gameName.isEmpty()) gameName = getString(R.string.imported_game);
++                File gameDir = new File(gamesDir, gameName);
++                int suffix = 2;
++                while (gameDir.exists()) gameDir = new File(gamesDir, gameName+" "+suffix++);
++
++                ArrayList<File> executables = new ArrayList<>();
++                boolean success = folder ? copyDocumentTree(uri, gameDir, executables)
++                                         : copySingleDocument(uri, gameDir, executables);
++                final File importedDir = gameDir;
++                final String finalGameName = gameDir.getName();
++                final boolean finalSuccess = success;
++                activity.runOnUiThread(() -> {
++                    preloaderDialog.close();
++                    if (!finalSuccess || executables.isEmpty()) {
++                        if (importedDir.exists()) com.winlator.core.FileUtils.delete(importedDir);
++                        AppUtils.showToast(getContext(), R.string.no_exe_found);
++                        return;
++                    }
++                    chooseExecutable(container, finalGameName, executables);
++                });
++            }
++            catch (Exception e) {
++                activity.runOnUiThread(() -> {
++                    preloaderDialog.close();
++                    AppUtils.showToast(getContext(), R.string.import_game_failed);
++                });
++            }
+         });
+     }
+ 
+@@ -295,9 +317,15 @@
+     }
+ 
+     private boolean copyDocumentTree(Uri treeUri, File destinationDir, ArrayList<File> executables) {
+-        if (!destinationDir.mkdirs()) return false;
+-        String documentId = DocumentsContract.getTreeDocumentId(treeUri);
+-        return copyDocumentChildren(treeUri, documentId, destinationDir, executables);
++        try {
++            if (!destinationDir.exists() && !destinationDir.mkdirs()) return false;
++            String documentId = DocumentsContract.getTreeDocumentId(treeUri);
++            if (documentId == null || documentId.isEmpty()) return false;
++            return copyDocumentChildren(treeUri, documentId, destinationDir, executables);
++        }
++        catch (Exception e) {
++            return false;
++        }
+     }
+ 
+     private boolean copyDocumentChildren(Uri treeUri, String parentDocumentId, File destinationDir,
+@@ -316,7 +344,8 @@
+ 
+                 File destination = new File(destinationDir, name);
+                 if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mimeType)) {
+-                    if (!destination.mkdirs() || !copyDocumentChildren(treeUri, documentId, destination, executables)) return false;
++                    if ((!destination.exists() && !destination.mkdirs()) ||
++                        !copyDocumentChildren(treeUri, documentId, destination, executables)) return false;
+                 }
+                 else {
+                     Uri documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId);
+@@ -334,14 +363,18 @@
+     private boolean copyUriToFile(Uri uri, File destination) {
+         File parent = destination.getParentFile();
+         if (parent != null && !parent.exists() && !parent.mkdirs()) return false;
+-        try (InputStream input = new BufferedInputStream(getContext().getContentResolver().openInputStream(uri));
++        try {
++            InputStream rawInput = getContext().getContentResolver().openInputStream(uri);
++            if (rawInput == null) return false;
++            try (InputStream input = new BufferedInputStream(rawInput);
+              OutputStream output = new BufferedOutputStream(new FileOutputStream(destination))) {
+             byte[] buffer = new byte[8192];
+             int count;
+             while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+             return true;
++            }
+         }
+-        catch (IOException e) {
++        catch (Exception e) {
+             return false;
+         }
+     }
+
+diff --git a/app/src/main/java/com/winlator/core/HttpUtils.java b/app/src/main/java/com/winlator/core/HttpUtils.java
+--- a/app/src/main/java/com/winlator/core/HttpUtils.java
++++ b/app/src/main/java/com/winlator/core/HttpUtils.java
+@@ -5,6 +5,7 @@
+ import java.io.BufferedInputStream;
+ import java.io.File;
+ import java.io.FileOutputStream;
++import java.io.IOException;
+ import java.io.InputStream;
+ import java.io.OutputStream;
+ import java.net.HttpURLConnection;
+@@ -14,13 +15,34 @@
+ import java.util.concurrent.atomic.AtomicBoolean;
+ 
+ public abstract class HttpUtils {
++    private static HttpURLConnection openConnection(String url) throws IOException {
++        String currentUrl = url;
++        for (int redirect = 0; redirect < 6; redirect++) {
++            HttpURLConnection connection = (HttpURLConnection)(new URL(currentUrl)).openConnection();
++            connection.setConnectTimeout(20000);
++            connection.setReadTimeout(60000);
++            connection.setInstanceFollowRedirects(false);
++            connection.setRequestProperty("User-Agent", "Winlator-CN");
++            connection.setRequestProperty("Accept", "*/*");
++
++            int responseCode = connection.getResponseCode();
++            if (responseCode >= 300 && responseCode < 400) {
++                String location = connection.getHeaderField("Location");
++                connection.disconnect();
++                if (location == null || location.isEmpty()) throw new IOException("Missing redirect location");
++                currentUrl = new URL(new URL(currentUrl), location).toString();
++                continue;
++            }
++            return connection;
++        }
++        throw new IOException("Too many redirects");
++    }
++
+     private static void downloadAsync(String url, Callback<String> onDownloadComplete) {
++        HttpURLConnection connection = null;
+         try {
+-            HttpURLConnection connection = (HttpURLConnection)(new URL(url)).openConnection();
+-            connection.setConnectTimeout(15000);
+-            connection.setReadTimeout(30000);
+-            connection.setInstanceFollowRedirects(true);
+-            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
++            connection = openConnection(url);
++            if (connection.getResponseCode() < 200 || connection.getResponseCode() >= 300) {
+                 onDownloadComplete.call(null);
+                 return;
+             }
+@@ -34,6 +56,9 @@
+         catch (Exception e) {
+             onDownloadComplete.call(null);
+         }
++        finally {
++            if (connection != null) connection.disconnect();
++        }
+     }
+ 
+     public static void download(final String url, final Callback<String> onDownloadComplete) {
+@@ -41,13 +66,11 @@
+     }
+ 
+     private static void downloadAsync(String url, File destination, AtomicBoolean interruptRef, Callback<Integer> onPublishProgress, Callback<Boolean> onDownloadComplete) {
++        HttpURLConnection connection = null;
+         try {
+             interruptRef.set(false);
+-            HttpURLConnection connection = (HttpURLConnection)(new URL(url)).openConnection();
+-            connection.setConnectTimeout(15000);
+-            connection.setReadTimeout(30000);
+-            connection.setInstanceFollowRedirects(true);
+-            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
++            connection = openConnection(url);
++            if (connection.getResponseCode() < 200 || connection.getResponseCode() >= 300) {
+                 onDownloadComplete.call(false);
+                 return;
+             }
+@@ -75,6 +98,9 @@
+         catch (Exception e) {
+             onDownloadComplete.call(false);
+         }
++        finally {
++            if (connection != null) connection.disconnect();
++        }
+     }
+ 
+     public static void download(final Activity activity, final String url, final File destination, final Callback<Boolean> onDownloadComplete) {

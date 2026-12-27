@@ -33,7 +33,7 @@ index 11a59ee..7e3bc3b 100644
 -        if (manager.getContainers().isEmpty()) return;
 +        if (manager.getContainers().isEmpty()) {
 +            if (!RootFS.find(getContext()).isValid()) {
-+                AppUtils.showToast(getContext(), R.string.environment_not_ready);
++                AppUtils.showToast(getContext(), "运行环境尚未准备好");
 +                return;
 +            }
 +            createDefaultContainer(container -> showCreateFolderDialog());
@@ -68,7 +68,7 @@ index 11a59ee..7e3bc3b 100644
  
      private void importGame(Uri uri, boolean folder) {
 +        if (!RootFS.find(getContext()).isValid()) {
-+            AppUtils.showToast(getContext(), R.string.environment_not_ready);
++            AppUtils.showToast(getContext(), "运行环境尚未准备好");
 +            waitForEnvironmentAndImport(uri, folder);
 +            return;
 +        }
@@ -93,7 +93,7 @@ index 11a59ee..7e3bc3b 100644
 +                    handler.postDelayed(this, 2000L);
 +                }
 +                else {
-+                    AppUtils.showToast(getContext(), R.string.environment_not_ready);
++                    AppUtils.showToast(getContext(), "运行环境尚未准备好");
 +                }
 +            }
 +        };

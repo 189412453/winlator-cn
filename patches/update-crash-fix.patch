@@ -1,0 +1,81 @@
+diff --git a/app/src/main/java/com/winlator/contentdialog/AboutDialog.java b/app/src/main/java/com/winlator/contentdialog/AboutDialog.java
+--- a/app/src/main/java/com/winlator/contentdialog/AboutDialog.java
++++ b/app/src/main/java/com/winlator/contentdialog/AboutDialog.java
+@@ -25,8 +25,12 @@ public class AboutDialog extends ContentDialog {
+             tvWebpage.setMovementMethod(LinkMovementMethod.getInstance());
+ 
+             ((TextView)findViewById(R.id.TVAppVersion)).setText(context.getString(R.string.version)+" "+pInfo.versionName);
+-            findViewById(R.id.BTCheckUpdate).setOnClickListener(v ->
+-                UpdateManager.checkForUpdate((Activity)context, true));
++            findViewById(R.id.BTCheckUpdate).setOnClickListener(v -> {
++                // Close the About dialog before the update result is shown. Keeping
++                // two dialog windows open can crash on some Android 16 builds.
++                dismiss();
++                UpdateManager.checkForUpdate((Activity)context, true);
++            });
+ 
+             String creditsAndThirdPartyAppsHTML = String.join("<br />",
+                 "GLIBC Patches by (<a href="https://github.com/termux-pacman/glibc-packages">Termux Pacman</a>)",
+ diff --git a/app/src/main/java/com/winlator/core/UpdateManager.java b/app/src/main/java/com/winlator/core/UpdateManager.java
+--- a/app/src/main/java/com/winlator/core/UpdateManager.java
++++ b/app/src/main/java/com/winlator/core/UpdateManager.java
+@@ -101,10 +101,7 @@ public final class UpdateManager {
+     }
+ 
+     private static void showMessage(Activity activity, int messageResId) {
+-        runOnUi(activity, () -> new MaterialAlertDialogBuilder(activity)
+-            .setMessage(messageResId)
+-            .setPositiveButton(R.string.ok, null)
+-            .show());
++        runOnUi(activity, () -> AppUtils.showToast(activity, messageResId));
+     }
+ 
+     private static boolean isActivityUsable(Activity activity) {
+@@ -113,9 +110,17 @@ public final class UpdateManager {
+ 
+     private static void runOnUi(Activity activity, Runnable action) {
+         if (!isActivityUsable(activity)) return;
+-        activity.runOnUiThread(() -> {
+-            if (isActivityUsable(activity)) action.run();
+-        });
++        try {
++            activity.runOnUiThread(() -> {
++                try {
++                    if (isActivityUsable(activity)) action.run();
++                }
++                catch (RuntimeException e) {
++                    if (isActivityUsable(activity)) AppUtils.showToast(activity, R.string.update_check_failed);
++                }
++            });
++        }
++        catch (RuntimeException e) {}
+     }
+ 
+     private static void showUpdateDialog(Activity activity, String versionName, String changelog,
+@@ -123,13 +128,18 @@ public final class UpdateManager {
+         if (!isActivityUsable(activity) || (apkUrl.isEmpty() && partUrls.isEmpty())) return;
+ 
+         String message = activity.getString(R.string.update_available_message, versionName, changelog);
+-        new MaterialAlertDialogBuilder(activity)
+-            .setTitle(R.string.update_available)
+-            .setMessage(message)
+-            .setNegativeButton(R.string.update_later, null)
+-            .setPositiveButton(R.string.update_download, (dialog, which) ->
+-                downloadAndInstall(activity, versionName, apkUrl, partUrls))
+-            .show();
++        try {
++            new MaterialAlertDialogBuilder(activity)
++                .setTitle(R.string.update_available)
++                .setMessage(message)
++                .setNegativeButton(R.string.update_later, null)
++                .setPositiveButton(R.string.update_download, (dialog, which) ->
++                    downloadAndInstall(activity, versionName, apkUrl, partUrls))
++                .show();
++        }
++        catch (RuntimeException e) {
++            AppUtils.showToast(activity, R.string.update_check_failed);
++        }
++    }
++ 
++     private static void downloadAndInstall(Activity activity, String versionName, String apkUrl,
+*** Begin Patch

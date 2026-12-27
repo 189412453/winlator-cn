@@ -46,7 +46,7 @@ index 11a59ee..7e3bc3b 100644
          CreateFolderDialog createFolderDialog = new CreateFolderDialog(manager);
          createFolderDialog.setOnCreateFolderListener((container, name) -> {
              File desktopDir = new File(container.getUserDir(), "Desktop");
-@@ -160,11 +160,8 @@
+@@ -160,12 +160,9 @@
      private void openImportPicker(boolean folder) {
 -        if (!com.winlator.xenvironment.RootFS.find(getContext()).isValid()) return;
 -

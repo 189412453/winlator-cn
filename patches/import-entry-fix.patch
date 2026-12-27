@@ -26,30 +26,14 @@ index 11a59ee..7e3bc3b 100644
  import com.winlator.widget.FrameRating;
  import com.winlator.win32.MSLink;
  
-@@ -82,5 +82,15 @@
-     @Override
-     public void onCreateOptionsMenu(Menu menu, MenuInflater menuInflater) {
-         menuInflater.inflate(R.menu.shortcuts_menu, menu);
-         refreshViewStyleMenuItem(menu.findItem(R.id.menu_item_view_style));
-+        MenuItem importGameItem = menu.findItem(R.id.menu_item_import_game);
-+        if (importGameItem != null) importGameItem.setOnMenuItemClickListener(item -> {
-+            openImportPicker(false);
-+            return true;
-+        });
-+        MenuItem importFolderItem = menu.findItem(R.id.menu_item_import_game_folder);
-+        if (importFolderItem != null) importFolderItem.setOnMenuItemClickListener(item -> {
-+            openImportPicker(true);
-+            return true;
-+        });
-     }
-@@ -86,7 +100,18 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
+@@ -86,7 +90,18 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
  
      private void createFolder() {
          clearClipboard();
 -        if (manager.getContainers().isEmpty()) return;
 +        if (manager.getContainers().isEmpty()) {
 +            if (!RootFS.find(getContext()).isValid()) {
-+                AppUtils.showToast(getContext(), "Ã¨Â¿ÂÃ¨Â¡ÂÃ§ÂÂ¯Ã¥Â¢ÂÃ¥Â°ÂÃ¦ÂÂªÃ¥ÂÂÃ¥Â¤ÂÃ¥Â¥Â½");
++                AppUtils.showToast(getContext(), "è¿è¡ç¯å¢å°æªåå¤å¥½");
 +                return;
 +            }
 +            createDefaultContainer(container -> showCreateFolderDialog());
@@ -62,7 +46,7 @@ index 11a59ee..7e3bc3b 100644
          CreateFolderDialog createFolderDialog = new CreateFolderDialog(manager);
          createFolderDialog.setOnCreateFolderListener((container, name) -> {
              File desktopDir = new File(container.getUserDir(), "Desktop");
-@@ -160,12 +170,9 @@
+@@ -160,12 +160,9 @@
      private void openImportPicker(boolean folder) {
 -        if (!com.winlator.xenvironment.RootFS.find(getContext()).isValid()) return;
 -
@@ -79,12 +63,12 @@ index 11a59ee..7e3bc3b 100644
          startActivityForResult(intent, folder ? IMPORT_GAME_FOLDER_REQUEST_CODE : IMPORT_GAME_REQUEST_CODE);
      }
  
-@@ -196,12 +216,39 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
+@@ -196,12 +206,39 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
      }
  
      private void importGame(Uri uri, boolean folder) {
 +        if (!RootFS.find(getContext()).isValid()) {
-+            AppUtils.showToast(getContext(), "Ã¨Â¿ÂÃ¨Â¡ÂÃ§ÂÂ¯Ã¥Â¢ÂÃ¥Â°ÂÃ¦ÂÂªÃ¥ÂÂÃ¥Â¤ÂÃ¥Â¥Â½");
++            AppUtils.showToast(getContext(), "è¿è¡ç¯å¢å°æªåå¤å¥½");
 +            waitForEnvironmentAndImport(uri, folder);
 +            return;
 +        }
@@ -109,7 +93,7 @@ index 11a59ee..7e3bc3b 100644
 +                    handler.postDelayed(this, 2000L);
 +                }
 +                else {
-+                    AppUtils.showToast(getContext(), "Ã¨Â¿ÂÃ¨Â¡ÂÃ§ÂÂ¯Ã¥Â¢ÂÃ¥Â°ÂÃ¦ÂÂªÃ¥ÂÂÃ¥Â¤ÂÃ¥Â¥Â½");
++                    AppUtils.showToast(getContext(), "è¿è¡ç¯å¢å°æªåå¤å¥½");
 +                }
 +            }
 +        };
@@ -119,7 +103,7 @@ index 11a59ee..7e3bc3b 100644
      private void createDefaultContainer(com.winlator.core.Callback<Container> callback) {
          try {
              JSONObject data = new JSONObject();
-@@ -233,30 +280,40 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
+@@ -233,30 +270,40 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
      }
  
      private void importGameIntoContainer(Uri uri, boolean folder, Container container) {
@@ -182,7 +166,7 @@ index 11a59ee..7e3bc3b 100644
          });
      }
  
-@@ -270,9 +327,15 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
+@@ -270,9 +317,15 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
      }
  
      private boolean copyDocumentTree(Uri treeUri, File destinationDir, ArrayList<File> executables) {
@@ -201,7 +185,7 @@ index 11a59ee..7e3bc3b 100644
      }
  
      private boolean copyDocumentChildren(Uri treeUri, String parentDocumentId, File destinationDir,
-@@ -291,7 +354,8 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
+@@ -291,7 +344,8 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
  
                  File destination = new File(destinationDir, name);
                  if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mimeType)) {
@@ -211,7 +195,7 @@ index 11a59ee..7e3bc3b 100644
                  }
                  else {
                      Uri documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId);
-@@ -309,15 +373,18 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
+@@ -309,15 +363,18 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
      private boolean copyUriToFile(Uri uri, File destination) {
          File parent = destination.getParentFile();
          if (parent != null && !parent.exists() && !parent.mkdirs()) return false;

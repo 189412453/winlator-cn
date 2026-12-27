@@ -2,12 +2,6 @@ diff --git a/app/src/main/java/com/winlator/core/UpdateManager.java b/app/src/ma
 index 9812690..e2894ce 100644
 --- a/app/src/main/java/com/winlator/core/UpdateManager.java
 +++ b/app/src/main/java/com/winlator/core/UpdateManager.java
-@@ -38,3 +38,3 @@
-     private static final String UPDATE_MANIFEST_URL =
--        "https://github.com/189412453/winlator-cn/releases/latest/download/update.json";
-+        "https://raw.githubusercontent.com/189412453/winlator-cn/main/update.json";
-     private static final String LAST_CHECK_KEY = "update_last_check";
-
 @@ -33,27 +33,44 @@ public final class UpdateManager {
          "https://github.com/189412453/winlator-cn/releases/latest/download/update.json";
      private static final String LAST_CHECK_KEY = "update_last_check";

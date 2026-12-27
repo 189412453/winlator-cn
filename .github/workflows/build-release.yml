@@ -56,7 +56,7 @@ jobs:
           sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode ${version_code}/; s/versionName[[:space:]]+\"[^\"]*\"/versionName \"${version_name}\"/" source/app/app/build.gradle
 
           upstream_sha=$(git -C source rev-parse HEAD)
-          tag="upstream-${upstream_sha:0:12}"
+          tag="cn-${GITHUB_SHA:0:12}-${upstream_sha:0:12}"
           apk_name="Winlator-Mali-ARM64-${version_name}.apk"
           echo "version_code=${version_code}" >> "${GITHUB_OUTPUT}"
           echo "version_name=${version_name}" >> "${GITHUB_OUTPUT}"

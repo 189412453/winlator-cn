@@ -46,18 +46,23 @@ index 11a59ee..7e3bc3b 100644
          CreateFolderDialog createFolderDialog = new CreateFolderDialog(manager);
          createFolderDialog.setOnCreateFolderListener((container, name) -> {
              File desktopDir = new File(container.getUserDir(), "Desktop");
-@@ -161,11 +176,6 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
-     }
- 
+@@ -160,11 +160,8 @@
      private void openImportPicker(boolean folder) {
--        if (!com.winlator.xenvironment.RootFS.find(getContext()).isValid()) {
--            AppUtils.showToast(getContext(), R.string.environment_not_ready);
--            return;
--        }
+-        if (!com.winlator.xenvironment.RootFS.find(getContext()).isValid()) return;
 -
          Intent intent = new Intent(folder ? Intent.ACTION_OPEN_DOCUMENT_TREE : Intent.ACTION_OPEN_DOCUMENT);
-         intent.addCategory(Intent.CATEGORY_OPENABLE);
-         if (!folder) {
+-        if (!folder) {
+-            intent.addCategory(Intent.CATEGORY_OPENABLE);
+-            intent.setType("*/*");
+-        }
+-        else intent.putExtra("android.content.extra.SHOW_ADVANCED", true);
++        intent.addCategory(Intent.CATEGORY_OPENABLE);
++        intent.setType("*/*");
++        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
++        if (folder) intent.putExtra("android.content.extra.SHOW_ADVANCED", true);
+         startActivityForResult(intent, folder ? IMPORT_GAME_FOLDER_REQUEST_CODE : IMPORT_GAME_REQUEST_CODE);
+     }
+ 
 @@ -196,12 +206,39 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
      }
  

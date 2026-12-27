@@ -4,7 +4,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '17 */6 * * *'
-
   push:
     paths:
       - '.github/workflows/build-release.yml'
@@ -14,6 +13,7 @@ on:
       - 'patches/import-flow-fix.patch'
       - 'patches/update-crash-fix.patch'
       - 'patches/import-entry-fix.patch'
+      - 'patches/import-update-stability-fix.patch'
 
 permissions:
   contents: write
@@ -28,13 +28,11 @@ jobs:
     steps:
       - name: Check out the build configuration
         uses: actions/checkout@v4
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Install Android build tools
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
@@ -44,7 +42,6 @@ jobs:
           test -x "${SDKMANAGER}"
           yes | "${SDKMANAGER}" --licenses >/dev/null || true
           "${SDKMANAGER}" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;24.0.8215888" "cmake;3.22.1"
-
       - name: Fetch upstream Winlator
         id: meta
         env:
@@ -57,12 +54,11 @@ jobs:
           git -C source/app apply "${GITHUB_WORKSPACE}/patches/import-flow-fix.patch"
           git -C source/app apply "${GITHUB_WORKSPACE}/patches/update-crash-fix.patch"
           git -C source/app apply "${GITHUB_WORKSPACE}/patches/import-entry-fix.patch"
-
-          upstream_version=$(sed -n 's/.*versionName[[:space:]]*"\([^" ]*\)".*/\1/p' source/app/app/build.gradle | head -1)
+          git -C source/app apply "${GITHUB_WORKSPACE}/patches/import-update-stability-fix.patch"
+          upstream_version=$(sed -n 's/.*versionName[[:space:]]*"\\([^" ]*\\)".*/\\1/p' source/app/app/build.gradle | head -1)
           version_code=$((100000 + GITHUB_RUN_NUMBER))
           version_name="${upstream_version}-CN.${GITHUB_RUN_NUMBER}"
           sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode ${version_code}/; s/versionName[[:space:]]+\"[^\"]*\"/versionName \"${version_name}\"/" source/app/app/build.gradle
-
           upstream_sha=$(git -C source rev-parse HEAD)
           tag="cn-${GITHUB_SHA:0:12}-${upstream_sha:0:12}"
           apk_name="Winlator-Mali-ARM64-${version_name}.apk"
@@ -71,14 +67,12 @@ jobs:
           echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
           echo "apk_name=${apk_name}" >> "${GITHUB_OUTPUT}"
           echo "upstream_sha=${upstream_sha}" >> "${GITHUB_OUTPUT}"
-
           if gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             echo "should_build=false" >> "${GITHUB_OUTPUT}"
             echo "Release ${tag} already exists; nothing to publish."
           else
             echo "should_build=true" >> "${GITHUB_OUTPUT}"
           fi
-
       - name: Prepare signing key
         if: steps.meta.outputs.should_build == 'true'
         env:
@@ -86,7 +80,6 @@ jobs:
         run: |
           test -n "${KEYSTORE_BASE64}" || (echo 'Missing KEYSTORE_BASE64 repository secret' && exit 1)
           printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > source/app/app/release.keystore
-
       - name: Build release APK
         if: steps.meta.outputs.should_build == 'true'
         working-directory: source/app
@@ -99,7 +92,6 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon --stacktrace :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "${GITHUB_WORKSPACE}/${{ steps.meta.outputs.apk_name }}"
-
       - name: Create update manifest
         if: steps.meta.outputs.should_build == 'true'
         env:
@@ -115,7 +107,6 @@ jobs:
             --arg apkUrl "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${APK_NAME}" \
             --arg changelog "基于上游 Winlator ${UPSTREAM_SHA} 构建；加入中文界面、直接导入 EXE/游戏文件夹和应用内更新。" \
             '{versionCode:$versionCode,versionName:$versionName,apkUrl:$apkUrl,changelog:$changelog}' > update.json
-
       - name: Publish GitHub release
         if: steps.meta.outputs.should_build == 'true'
         uses: softprops/action-gh-release@v2
@@ -124,7 +115,6 @@ jobs:
           name: Winlator CN ${{ steps.meta.outputs.version_name }}
           body: |
             自动构建自上游 Winlator。
-
             上游提交：\`${{ steps.meta.outputs.upstream_sha }}\`
             功能：中文界面、直接导入 EXE/游戏文件夹、应用内更新。
           files: |

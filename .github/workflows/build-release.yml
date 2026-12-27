@@ -41,7 +41,10 @@ jobs:
         env:
           GH_TOKEN: ${{github.token}}
         run: |
-          git clone --recursive --depth 1 https://github.com/brunodev85/winlator.git source
+          upstream_sha=21fb449e9792825dfbaa220c307c0da7f18d074d
+          git clone --recursive https://github.com/brunodev85/winlator.git source
+          git -C source checkout "$upstream_sha"
+          git -C source submodule update --init --recursive
           git -C source/app apply "$GITHUB_WORKSPACE/patches/app.patch"
           git -C source/app apply "$GITHUB_WORKSPACE/patches/import-entry-fix.patch"
           git -C source/app apply "$GITHUB_WORKSPACE/patches/import-update-stability-fix.patch"

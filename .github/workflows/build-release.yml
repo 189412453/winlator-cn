@@ -94,14 +94,22 @@ jobs:
           VERSION_NAME: ${{steps.meta.outputs.version_name}}
           UPSTREAM_SHA: ${{steps.meta.outputs.upstream_sha}}
         run: |
-          jq -n --argjson versionCode "$VERSION_CODE" --arg versionName "$VERSION_NAME" --arg apkUrl "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK_NAME" --arg changelog "基于上游 Winlator $UPSTREAM_SHA 构建；修复导入、文件夹创建和应用内更新。" '{versionCode:$versionCode,versionName:$versionName,apkUrl:$apkUrl,changelog:$changelog}' > update.json
+          jq -n --argjson versionCode "$VERSION_CODE" --arg versionName "$VERSION_NAME" --arg apkUrl "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK_NAME" --arg changelog "åºäºä¸æ¸¸ Winlator $UPSTREAM_SHA æå»ºï¼ä¿®å¤å¯¼å¥ãæä»¶å¤¹åå»ºååºç¨åæ´æ°ã" '{versionCode:$versionCode,versionName:$versionName,apkUrl:$apkUrl,changelog:$changelog}' > update.json
+      - name: Publish update manifest to repository
+        if: ${{steps.meta.outputs.should_build}}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.json
+          git commit -m "Update in-app update manifest [skip ci]" || true
+          git push
       - name: Publish GitHub release
         if: ${{steps.meta.outputs.should_build}}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{steps.meta.outputs.tag}}
           name: Winlator CN ${{steps.meta.outputs.version_name}}
-          body: 自动构建自上游 Winlator；修复导入、文件夹创建和应用内更新。
+          body: èªå¨æå»ºèªä¸æ¸¸ Winlatorï¼ä¿®å¤å¯¼å¥ãæä»¶å¤¹åå»ºååºç¨åæ´æ°ã
           files: |
             ${{steps.meta.outputs.apk_name}}
             update.json

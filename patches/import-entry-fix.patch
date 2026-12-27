@@ -14,13 +14,8 @@ diff --git a/app/src/main/java/com/winlator/MainActivity.java b/app/src/main/jav
 diff --git a/app/src/main/java/com/winlator/ShortcutsFragment.java b/app/src/main/java/com/winlator/ShortcutsFragment.java
 --- a/app/src/main/java/com/winlator/ShortcutsFragment.java
 +++ b/app/src/main/java/com/winlator/ShortcutsFragment.java
-@@ -163,17 +163,8 @@
+@@ -163,12 +163,8 @@
      private void openImportPicker(boolean folder) {
--        if (!com.winlator.xenvironment.RootFS.find(getContext()).isValid()) {
--            AppUtils.showToast(getContext(), R.string.environment_not_ready);
--            return;
--        }
--
          Intent intent = new Intent(folder ? Intent.ACTION_OPEN_DOCUMENT_TREE : Intent.ACTION_OPEN_DOCUMENT);
          intent.addCategory(Intent.CATEGORY_OPENABLE);
 -        if (!folder) {

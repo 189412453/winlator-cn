@@ -205,6 +205,7 @@ index 9812690..e2894ce 100644
 +        if (!isActivityUsable(activity)) return;
          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
              !activity.getPackageManager().canRequestPackageInstalls()) {
+             Intent settingsIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
 diff --git a/app/src/main/res/values-zh-rCN/strings.xml b/app/src/main/res/values-zh-rCN/strings.xml
 index dd89399..87fe967 100644
 --- a/app/src/main/res/values-zh-rCN/strings.xml

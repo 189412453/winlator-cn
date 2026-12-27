@@ -47,7 +47,7 @@ jobs:
           git -C source submodule update --init --recursive
           git -C source/app apply --3way "$GITHUB_WORKSPACE/patches/app.patch"
           git -C source/app apply --3way "$GITHUB_WORKSPACE/patches/import-entry-fix.patch"
-                  git -C source/app apply --3way "$GITHUB_WORKSPACE/patches/update-fix.patch"
+           git -C source/app apply --3way "$GITHUB_WORKSPACE/patches/update-fix.patch"
           git -C source/app apply --3way "$GITHUB_WORKSPACE/patches/update-crash-fix.patch"
           upstream_version=11.3
           version_code=$((100000 + GITHUB_RUN_NUMBER))
@@ -94,7 +94,7 @@ jobs:
           VERSION_NAME: ${{steps.meta.outputs.version_name}}
           UPSTREAM_SHA: ${{steps.meta.outputs.upstream_sha}}
         run: |
-          jq -n --argjson versionCode "$VERSION_CODE" --arg versionName "$VERSION_NAME" --arg apkUrl "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK_NAME" --arg changelog "åºäºä¸æ¸¸ Winlator $UPSTREAM_SHA æå»ºï¼ä¿®å¤å¯¼å¥ãæä»¶å¤¹åå»ºååºç¨åæ´æ°ã" '{versionCode:$versionCode,versionName:$versionName,apkUrl:$apkUrl,changelog:$changelog}' > update.json
+          jq -n --argjson versionCode "$VERSION_CODE" --arg versionName "$VERSION_NAME" --arg apkUrl "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK_NAME" --arg changelog " Winlator $UPSTREAM_SHA " '{versionCode:$versionCode,versionName:$versionName,apkUrl:$apkUrl,changelog:$changelog}' > update.json
       - name: Publish update manifest to repository
         if: ${{steps.meta.outputs.should_build}}
         run: |
@@ -109,7 +109,7 @@ jobs:
         with:
           tag_name: ${{steps.meta.outputs.tag}}
           name: Winlator CN ${{steps.meta.outputs.version_name}}
-          body: èªå¨æå»ºèªä¸æ¸¸ Winlatorï¼ä¿®å¤å¯¼å¥ãæä»¶å¤¹åå»ºååºç¨åæ´æ°ã
+          body:  Winlator
           files: |
             ${{steps.meta.outputs.apk_name}}
             update.json

@@ -1,0 +1,72 @@
+diff --git a/app/src/main/java/com/winlator/ShortcutsFragment.java b/app/src/main/java/com/winlator/ShortcutsFragment.java
+--- a/app/src/main/java/com/winlator/ShortcutsFragment.java
++++ b/app/src/main/java/com/winlator/ShortcutsFragment.java
+@@ -7,6 +7,8 @@ import android.database.Cursor;
+ import android.net.Uri;
+ import android.os.Build;
+ import android.os.Bundle;
++import android.os.Handler;
++import android.os.Looper;
+ import android.provider.DocumentsContract;
+ import android.provider.OpenableColumns;
+ import android.view.LayoutInflater;
+@@ -40,6 +42,7 @@ import com.winlator.core.WineThemeManager;
+ import com.winlator.box64.Box64Preset;
+ import com.winlator.container.Container;
+ import com.winlator.container.GraphicsDrivers;
++import com.winlator.xenvironment.RootFS;
+ import com.winlator.widget.FrameRating;
+ import com.winlator.win32.MSLink;
+ 
+@@ -161,11 +164,6 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
+     }
+ 
+     private void openImportPicker(boolean folder) {
+-        if (!com.winlator.xenvironment.RootFS.find(getContext()).isValid()) {
+-            AppUtils.showToast(getContext(), R.string.environment_not_ready);
+-            return;
+-        }
+-
+         Intent intent = new Intent(folder ? Intent.ACTION_OPEN_DOCUMENT_TREE : Intent.ACTION_OPEN_DOCUMENT);
+         intent.addCategory(Intent.CATEGORY_OPENABLE);
+         if (!folder) {
+@@ -196,12 +193,39 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
+     }
+ 
+     private void importGame(Uri uri, boolean folder) {
++        if (!RootFS.find(getContext()).isValid()) {
++            AppUtils.showToast(getContext(), R.string.environment_not_ready);
++            waitForEnvironmentAndImport(uri, folder);
++            return;
++        }
++
+         if (manager.getContainers().isEmpty()) {
+             createDefaultContainer(container -> importGameIntoContainer(uri, folder, container));
+         }
+         else importGameIntoContainer(uri, folder, manager.getContainers().get(0));
+     }
+ 
++    private void waitForEnvironmentAndImport(Uri uri, boolean folder) {
++        final long deadline = System.currentTimeMillis() + 120000L;
++        Handler handler = new Handler(Looper.getMainLooper());
++        Runnable retry = new Runnable() {
++            @Override
++            public void run() {
++                if (!isAdded() || getActivity() == null) return;
++                if (RootFS.find(getContext()).isValid()) {
++                    importGame(uri, folder);
++                }
++                else if (System.currentTimeMillis() < deadline) {
++                    handler.postDelayed(this, 2000L);
++                }
++                else {
++                    AppUtils.showToast(getContext(), R.string.environment_not_ready);
++                }
++            }
++        };
++        handler.postDelayed(retry, 2000L);
++    }
++
+     private void createDefaultContainer(com.winlator.core.Callback<Container> callback) {
+         try {
+             JSONObject data = new JSONObject();

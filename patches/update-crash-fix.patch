@@ -75,7 +75,6 @@ diff --git a/app/src/main/java/com/winlator/contentdialog/AboutDialog.java b/app
 +        catch (RuntimeException e) {
 +            AppUtils.showToast(activity, R.string.update_check_failed);
 +        }
-+    }
-+ 
-+     private static void downloadAndInstall(Activity activity, String versionName, String apkUrl,
-*** Begin Patch
+     }
+ 
+     private static void downloadAndInstall(Activity activity, String versionName, String apkUrl,

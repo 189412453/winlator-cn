@@ -42,7 +42,6 @@ index 11a59ee..7e3bc3b 100644
 +            return true;
 +        });
      }
-
 @@ -86,7 +100,18 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
  
      private void createFolder() {

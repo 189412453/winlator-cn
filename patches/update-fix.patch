@@ -16,7 +16,7 @@ index 9812690..e2894ce 100644
 -        if (checking) return;
 +        if (!isActivityUsable(activity)) return;
 +        if (!checking.compareAndSet(false, true)) {
-+            if (manual) AppUtils.showToast(activity, "æ­£å¨æ£æ¥æ´æ°â¦");
++            if (manual) AppUtils.showToast(activity, "正在检查更新…");
 +            return;
 +        }
  
@@ -24,7 +24,7 @@ index 9812690..e2894ce 100644
 -        long now = System.currentTimeMillis();
 -        if (!manual && now - preferences.getLong(LAST_CHECK_KEY, 0L) < CHECK_INTERVAL_MS) return;
 -        preferences.edit().putLong(LAST_CHECK_KEY, now).apply();
-+        if (manual) AppUtils.showToast(activity, "æ­£å¨æ£æ¥æ´æ°â¦");
++        if (manual) AppUtils.showToast(activity, "正在检查更新…");
  
 -        checking = true;
 -        HttpUtils.download(UPDATE_MANIFEST_URL, response -> {
@@ -106,7 +106,7 @@ index 9812690..e2894ce 100644
                                             ArrayList<String> partUrls) {
 +        if (!isActivityUsable(activity)) return;
 +        if (!downloading.compareAndSet(false, true)) {
-+            AppUtils.showToast(activity, "æ´æ°ä¸è½½å·²å¨è¿è¡ä¸­");
++            AppUtils.showToast(activity, "更新下载已在进行中");
 +            return;
 +        }
 +

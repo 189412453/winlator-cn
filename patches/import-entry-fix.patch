@@ -26,6 +26,23 @@ index 11a59ee..7e3bc3b 100644
  import com.winlator.widget.FrameRating;
  import com.winlator.win32.MSLink;
  
+@@ -82,4 +82,14 @@
+     @Override
+     public void onCreateOptionsMenu(Menu menu, MenuInflater menuInflater) {
+         menuInflater.inflate(R.menu.shortcuts_menu, menu);
+         refreshViewStyleMenuItem(menu.findItem(R.id.menu_item_view_style));
++        MenuItem importGameItem = menu.findItem(R.id.menu_item_import_game);
++        if (importGameItem != null) importGameItem.setOnMenuItemClickListener(item -> {
++            openImportPicker(false);
++            return true;
++        });
++        MenuItem importFolderItem = menu.findItem(R.id.menu_item_import_game_folder);
++        if (importFolderItem != null) importFolderItem.setOnMenuItemClickListener(item -> {
++            openImportPicker(true);
++            return true;
++        });
+     }
+
 @@ -86,7 +90,18 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
  
      private void createFolder() {
@@ -33,7 +50,7 @@ index 11a59ee..7e3bc3b 100644
 -        if (manager.getContainers().isEmpty()) return;
 +        if (manager.getContainers().isEmpty()) {
 +            if (!RootFS.find(getContext()).isValid()) {
-+                AppUtils.showToast(getContext(), "运行环境尚未准备好");
++                AppUtils.showToast(getContext(), "è¿è¡ç¯å¢å°æªåå¤å¥½");
 +                return;
 +            }
 +            createDefaultContainer(container -> showCreateFolderDialog());
@@ -68,7 +85,7 @@ index 11a59ee..7e3bc3b 100644
  
      private void importGame(Uri uri, boolean folder) {
 +        if (!RootFS.find(getContext()).isValid()) {
-+            AppUtils.showToast(getContext(), "运行环境尚未准备好");
++            AppUtils.showToast(getContext(), "è¿è¡ç¯å¢å°æªåå¤å¥½");
 +            waitForEnvironmentAndImport(uri, folder);
 +            return;
 +        }
@@ -93,7 +110,7 @@ index 11a59ee..7e3bc3b 100644
 +                    handler.postDelayed(this, 2000L);
 +                }
 +                else {
-+                    AppUtils.showToast(getContext(), "运行环境尚未准备好");
++                    AppUtils.showToast(getContext(), "è¿è¡ç¯å¢å°æªåå¤å¥½");
 +                }
 +            }
 +        };

@@ -16,7 +16,7 @@ diff --git a/app/src/main/java/com/winlator/contentdialog/AboutDialog.java b/app
  
              String creditsAndThirdPartyAppsHTML = String.join("<br />",
                  "GLIBC Patches by (<a href="https://github.com/termux-pacman/glibc-packages">Termux Pacman</a>)",
- diff --git a/app/src/main/java/com/winlator/core/UpdateManager.java b/app/src/main/java/com/winlator/core/UpdateManager.java
+diff --git a/app/src/main/java/com/winlator/core/UpdateManager.java b/app/src/main/java/com/winlator/core/UpdateManager.java
 --- a/app/src/main/java/com/winlator/core/UpdateManager.java
 +++ b/app/src/main/java/com/winlator/core/UpdateManager.java
 @@ -101,10 +101,7 @@ public final class UpdateManager {

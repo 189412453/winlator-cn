@@ -53,18 +53,104 @@ jobs:
           perl -0pi -e 's#https://github.com/189412453/winlator-cn/releases/latest/download/update.json#https://raw.githubusercontent.com/189412453/winlator-cn/main/update.json#g' source/app/app/src/main/java/com/winlator/core/UpdateManager.java
           python3 - <<'PY'
           from pathlib import Path
+          import re
           p = Path("source/app/app/src/main/java/com/winlator/ShortcutsFragment.java")
           s = p.read_text()
-          old = "chooseExecutable(container, finalGameName, executables);"
-          new = "try { chooseExecutable(container, finalGameName, executables); } catch (Throwable e) { AppUtils.showToast(getContext(), R.string.import_game_failed); }"
-          if old not in s:
-              raise SystemExit("chooseExecutable call not found")
-          s = s.replace(old, new, 1)
-          old_link = 'MSLink.createFile(dosPath, new File(desktopDir, shortcutName+".lnk"));'
-          new_link = 'try { MSLink.createFile(dosPath, new File(desktopDir, shortcutName+".lnk")); } catch (Throwable ignored) {}'
-          if old_link not in s:
-              raise SystemExit("MSLink call not found")
-          s = s.replace(old_link, new_link, 1)
+
+          open_pattern = re.compile(r"    private void openImportPicker\(boolean folder\) \{.*?\n    \}\n\n    @Override\n    public void onActivityResult", re.S)
+          open_replacement = """    private void openImportPicker(boolean folder) {
+        Intent intent;
+        if (folder) {
+            intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        }
+        else {
+            intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        }
+        try {
+            startActivityForResult(intent, folder ? IMPORT_GAME_FOLDER_REQUEST_CODE : IMPORT_GAME_REQUEST_CODE);
+        }
+        catch (Throwable e) {
+            AppUtils.showToast(getContext(), R.string.import_game_failed);
+        }
+    }
+
+    @Override
+    public void onActivityResult"""
+          s, n = open_pattern.subn(open_replacement, s, count=1)
+          if n != 1:
+              raise SystemExit("import picker method not found")
+
+          old_result = "        importGame(uri, requestCode == IMPORT_GAME_FOLDER_REQUEST_CODE);"
+          new_result = "        try { importGame(uri, requestCode == IMPORT_GAME_FOLDER_REQUEST_CODE); } catch (Throwable e) { AppUtils.showToast(getContext(), R.string.import_game_failed); }"
+          if old_result not in s:
+              raise SystemExit("import result call not found")
+          s = s.replace(old_result, new_result, 1)
+
+          callback_pattern = re.compile(r"                activity\.runOnUiThread\(\(\) -> \{.*?                    chooseExecutable\(container, finalGameName, executables\);\n                \}\);", re.S)
+          callback_replacement = """                activity.runOnUiThread(() -> {
+                    try {
+                        preloaderDialog.close();
+                        if (!finalSuccess || executables.isEmpty()) {
+                            if (importedDir.exists()) com.winlator.core.FileUtils.delete(importedDir);
+                            AppUtils.showToast(getContext(), R.string.no_exe_found);
+                            return;
+                        }
+                        chooseExecutable(container, finalGameName, executables);
+                    }
+                    catch (Throwable e) {
+                        try { preloaderDialog.close(); } catch (Throwable ignored) {}
+                        AppUtils.showToast(getContext(), R.string.import_game_failed);
+                    }
+                });"""
+          s, n = callback_pattern.subn(callback_replacement, s, count=1)
+          if n != 1:
+              raise SystemExit("import callback not found")
+
+          shortcut_pattern = re.compile(r"    private void createImportedShortcut\(Container container, String gameName, File executable\) \{.*?\n    \}\n\n    @Override\n    protected String getHomeTitle", re.S)
+          shortcut_replacement = """    private void createImportedShortcut(Container container, String gameName, File executable) {
+        try {
+            if (container == null || executable == null || !executable.exists()) {
+                AppUtils.showToast(getContext(), R.string.import_game_failed);
+                return;
+            }
+            String dosPath = WineUtils.unixToDOSPath(executable.getAbsolutePath(), container);
+            if (dosPath == null || dosPath.isEmpty()) {
+                AppUtils.showToast(getContext(), R.string.import_game_failed);
+                return;
+            }
+            File desktopDir = new File(container.getUserDir(), "Desktop");
+            if (!desktopDir.exists() && !desktopDir.mkdirs()) {
+                AppUtils.showToast(getContext(), R.string.import_game_failed);
+                return;
+            }
+            String shortcutName = sanitizeName(gameName);
+            if (shortcutName.isEmpty()) shortcutName = getString(R.string.imported_game);
+            File desktopFile = new File(desktopDir, shortcutName+".desktop");
+            String content = "[Desktop Entry]\\nName="+shortcutName+"\\nExec=wine "+StringUtils.escapeDOSPath(dosPath)+"\\nType=Application\\n";
+            boolean saved = com.winlator.core.FileUtils.writeString(desktopFile, content);
+            if (saved) {
+                refreshContent();
+                AppUtils.showToast(getContext(), R.string.import_game_success);
+            }
+            else AppUtils.showToast(getContext(), R.string.import_game_failed);
+        }
+        catch (Throwable e) {
+            AppUtils.showToast(getContext(), R.string.import_game_failed);
+        }
+    }
+
+    @Override
+    protected String getHomeTitle"""
+          s, n = shortcut_pattern.subn(shortcut_replacement, s, count=1)
+          if n != 1:
+              raise SystemExit("shortcut method not found")
+
+          s = s.replace("        catch (Exception e) {\n            return false;\n        }\n    }\n\n    private boolean copyDocumentChildren", "        catch (Throwable e) {\n            return false;\n        }\n    }\n\n    private boolean copyDocumentChildren", 1)
+          s = s.replace("        catch (Exception e) {\n            return false;\n        }\n    }\n\n    private String getDocumentName", "        catch (Throwable e) {\n            return false;\n        }\n    }\n\n    private String getDocumentName", 1)
           p.write_text(s)
           PY
           upstream_version=11.3

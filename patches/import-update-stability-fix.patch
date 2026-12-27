@@ -120,7 +120,7 @@ diff --git a/app/src/main/java/com/winlator/ShortcutsFragment.java b/app/src/mai
                  }
                  else {
                      Uri documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId);
-@@ -334,12 +363,17 @@
+@@ -334,13 +363,17 @@
      private boolean copyUriToFile(Uri uri, File destination) {
          File parent = destination.getParentFile();
          if (parent != null && !parent.exists() && !parent.mkdirs()) return false;

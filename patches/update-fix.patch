@@ -144,37 +144,3 @@ index 9812690..e2894ce 100644
          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
              !activity.getPackageManager().canRequestPackageInstalls()) {
              Intent settingsIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-diff --git a/app/src/main/res/values-zh-rCN/strings.xml b/app/src/main/res/values-zh-rCN/strings.xml
-index dd89399..87fe967 100644
---- a/app/src/main/res/values-zh-rCN/strings.xml
-+++ b/app/src/main/res/values-zh-rCN/strings.xml
-@@ -309,9 +309,12 @@
-     <string name="import_game_success">æ¸¸æå·²å¯¼å¥ï¼ç¹å»å¾æ å³å¯å¯å¨ã</string>
-     <string name="import_game_failed">æ¸¸æå¯¼å¥å¤±è´¥ã</string>
-     <string name="check_for_updates">æ£æ¥æ´æ°</string>
-+    <string name="update_checking">æ­£å¨æ£æ¥æ´æ°â¦â¦</string>
-+    <string name="update_check_in_progress">å·²ç»å¨æ£æ¥æ´æ°ï¼è¯·ç¨åã</string>
-     <string name="update_available">åç°æ°çæ¬</string>
-     <string name="update_available_message">åç°çæ¬ %1$sã\n\næ´æ°åå®¹ï¼%2$s</string>
-     <string name="update_download">ä¸è½½å¹¶å®è£</string>
-+    <string name="update_download_in_progress">æ´æ°æ­£å¨ä¸è½½ï¼è¯·ç¨åã</string>
-     <string name="update_later">ç¨å</string>
-     <string name="update_already_latest">å½åå·²ç»æ¯ææ°çæ¬ã</string>
-     <string name="update_check_failed">æ æ³æ£æ¥æ´æ°ï¼è¯·æ£æ¥ç½ç»è¿æ¥ã</string>
-diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 9e426c6..7073717 100644
---- a/app/src/main/res/values/strings.xml
-+++ b/app/src/main/res/values/strings.xml
-@@ -379,9 +379,12 @@
-     <string name="import_game_success">Game imported. Tap its icon to launch.</string>
-     <string name="import_game_failed">Game import failed.</string>
-     <string name="check_for_updates">Check for updates</string>
-+    <string name="update_checking">Checking for updates...</string>
-+    <string name="update_check_in_progress">An update check is already in progress.</string>
-     <string name="update_available">Update available</string>
-     <string name="update_available_message">Version %1$s is available.\n\n%2$s</string>
-     <string name="update_download">Download and install</string>
-+    <string name="update_download_in_progress">An update download is already in progress.</string>
-     <string name="update_later">Later</string>
-     <string name="update_already_latest">You are using the latest version.</string>
-     <string name="update_check_failed">Unable to check for updates. Please check your network connection.</string>

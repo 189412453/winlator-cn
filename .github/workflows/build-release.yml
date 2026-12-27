@@ -145,7 +145,7 @@ jobs:
           
               @Override
               protected String getHomeTitle"""
-          s, n = shortcut_pattern.subn(shortcut_replacement, s, count=1)
+          s, n = shortcut_pattern.subn(lambda m: shortcut_replacement, s, count=1)
           if n != 1:
               raise SystemExit("shortcut method not found")
           

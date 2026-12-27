@@ -56,40 +56,40 @@ jobs:
           import re
           p = Path("source/app/app/src/main/java/com/winlator/ShortcutsFragment.java")
           s = p.read_text()
-
+          
           open_pattern = re.compile(r"    private void openImportPicker\(boolean folder\) \{.*?\n    \}\n\n    @Override\n    public void onActivityResult", re.S)
           open_replacement = """    private void openImportPicker(boolean folder) {
-        Intent intent;
-        if (folder) {
+                  Intent intent;
+                  if (folder) {
             intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        }
-        else {
+                  }
+                  else {
             intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.setType("*/*");
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        }
-        try {
+                  }
+                  try {
             startActivityForResult(intent, folder ? IMPORT_GAME_FOLDER_REQUEST_CODE : IMPORT_GAME_REQUEST_CODE);
-        }
-        catch (Throwable e) {
+                  }
+                  catch (Throwable e) {
             AppUtils.showToast(getContext(), R.string.import_game_failed);
-        }
-    }
-
-    @Override
-    public void onActivityResult"""
+                  }
+              }
+          
+              @Override
+              public void onActivityResult"""
           s, n = open_pattern.subn(open_replacement, s, count=1)
           if n != 1:
               raise SystemExit("import picker method not found")
-
+          
           old_result = "        importGame(uri, requestCode == IMPORT_GAME_FOLDER_REQUEST_CODE);"
           new_result = "        try { importGame(uri, requestCode == IMPORT_GAME_FOLDER_REQUEST_CODE); } catch (Throwable e) { AppUtils.showToast(getContext(), R.string.import_game_failed); }"
           if old_result not in s:
               raise SystemExit("import result call not found")
           s = s.replace(old_result, new_result, 1)
-
+          
           callback_pattern = re.compile(r"                activity\.runOnUiThread\(\(\) -> \{.*?                    chooseExecutable\(container, finalGameName, executables\);\n                \}\);", re.S)
           callback_replacement = """                activity.runOnUiThread(() -> {
                     try {
@@ -109,10 +109,10 @@ jobs:
           s, n = callback_pattern.subn(callback_replacement, s, count=1)
           if n != 1:
               raise SystemExit("import callback not found")
-
+          
           shortcut_pattern = re.compile(r"    private void createImportedShortcut\(Container container, String gameName, File executable\) \{.*?\n    \}\n\n    @Override\n    protected String getHomeTitle", re.S)
           shortcut_replacement = """    private void createImportedShortcut(Container container, String gameName, File executable) {
-        try {
+                  try {
             if (container == null || executable == null || !executable.exists()) {
                 AppUtils.showToast(getContext(), R.string.import_game_failed);
                 return;
@@ -137,23 +137,23 @@ jobs:
                 AppUtils.showToast(getContext(), R.string.import_game_success);
             }
             else AppUtils.showToast(getContext(), R.string.import_game_failed);
-        }
-        catch (Throwable e) {
+                  }
+                  catch (Throwable e) {
             AppUtils.showToast(getContext(), R.string.import_game_failed);
-        }
-    }
-
-    @Override
-    protected String getHomeTitle"""
+                  }
+              }
+          
+              @Override
+              protected String getHomeTitle"""
           s, n = shortcut_pattern.subn(shortcut_replacement, s, count=1)
           if n != 1:
               raise SystemExit("shortcut method not found")
-
+          
           s = s.replace("        catch (Exception e) {\n            return false;\n        }\n    }\n\n    private boolean copyDocumentChildren", "        catch (Throwable e) {\n            return false;\n        }\n    }\n\n    private boolean copyDocumentChildren", 1)
           s = s.replace("        catch (Exception e) {\n            return false;\n        }\n    }\n\n    private String getDocumentName", "        catch (Throwable e) {\n            return false;\n        }\n    }\n\n    private String getDocumentName", 1)
           p.write_text(s)
           PY
-          upstream_version=11.3
+                    upstream_version=11.3
           version_code=$((100000 + GITHUB_RUN_NUMBER))
           version_name=${upstream_version}-CN.${GITHUB_RUN_NUMBER}
           sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode ${version_code}/; s/versionName[[:space:]]*.*/versionName \"${version_name}\"/" source/app/app/build.gradle

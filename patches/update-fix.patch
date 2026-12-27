@@ -106,7 +106,7 @@ index 9812690..e2894ce 100644
                                             ArrayList<String> partUrls) {
 +        if (!isActivityUsable(activity)) return;
 +        if (!downloading.compareAndSet(false, true)) {
-+            showMessage(activity, "更新下载已在进行中");
++            AppUtils.showToast(activity, "更新下载已在进行中");
 +            return;
 +        }
 +

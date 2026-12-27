@@ -1,0 +1,37 @@
+diff --git a/app/src/main/java/com/winlator/MainActivity.java b/app/src/main/java/com/winlator/MainActivity.java
+--- a/app/src/main/java/com/winlator/MainActivity.java
++++ b/app/src/main/java/com/winlator/MainActivity.java
+@@ -164,6 +164,8 @@
+         if (itemId == R.id.menu_item_add ||
+             itemId == R.id.menu_item_home ||
+             itemId == R.id.menu_item_view_style ||
+-            itemId == R.id.menu_item_new_folder) {
++            itemId == R.id.menu_item_new_folder ||
++            itemId == R.id.menu_item_import_game ||
++            itemId == R.id.menu_item_import_game_folder) {
+             return super.onOptionsItemSelected(menuItem);
+         }
+diff --git a/app/src/main/java/com/winlator/ShortcutsFragment.java b/app/src/main/java/com/winlator/ShortcutsFragment.java
+--- a/app/src/main/java/com/winlator/ShortcutsFragment.java
++++ b/app/src/main/java/com/winlator/ShortcutsFragment.java
+@@ -163,17 +163,8 @@
+     private void openImportPicker(boolean folder) {
+-        if (!com.winlator.xenvironment.RootFS.find(getContext()).isValid()) {
+-            AppUtils.showToast(getContext(), R.string.environment_not_ready);
+-            return;
+-        }
+-
+         Intent intent = new Intent(folder ? Intent.ACTION_OPEN_DOCUMENT_TREE : Intent.ACTION_OPEN_DOCUMENT);
+         intent.addCategory(Intent.CATEGORY_OPENABLE);
+-        if (!folder) {
+-            intent.setType("*/*");
+-            intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+-                "application/vnd.microsoft.portable-executable", "application/octet-stream"
+-            });
+-        }
+-        else intent.putExtra("android.content.extra.SHOW_ADVANCED", true);
++        intent.setType("*/*");
++        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
++        if (folder) intent.putExtra("android.content.extra.SHOW_ADVANCED", true);
+         startActivityForResult(intent, folder ? IMPORT_GAME_FOLDER_REQUEST_CODE : IMPORT_GAME_REQUEST_CODE);
+     }

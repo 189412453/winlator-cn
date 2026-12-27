@@ -55,37 +55,15 @@ jobs:
           from pathlib import Path
           p = Path("source/app/app/src/main/java/com/winlator/ShortcutsFragment.java")
           s = p.read_text()
-          old = """                activity.runOnUiThread(() -> {
-                    preloaderDialog.close();
-                    if (!finalSuccess || executables.isEmpty()) {
-                        if (importedDir.exists()) com.winlator.core.FileUtils.delete(importedDir);
-                        AppUtils.showToast(getContext(), R.string.no_exe_found);
-                        return;
-                    }
-                    chooseExecutable(container, finalGameName, executables);
-                });"""
-          new = """                activity.runOnUiThread(() -> {
-                    try {
-                        preloaderDialog.close();
-                        if (!finalSuccess || executables.isEmpty()) {
-                            if (importedDir.exists()) com.winlator.core.FileUtils.delete(importedDir);
-                            AppUtils.showToast(getContext(), R.string.no_exe_found);
-                            return;
-                        }
-                        chooseExecutable(container, finalGameName, executables);
-                    }
-                    catch (Throwable e) {
-                        try { preloaderDialog.close(); } catch (Throwable ignored) {}
-                        AppUtils.showToast(getContext(), R.string.import_game_failed);
-                    }
-                });"""
+          old = "chooseExecutable(container, finalGameName, executables);"
+          new = "try { chooseExecutable(container, finalGameName, executables); } catch (Throwable e) { AppUtils.showToast(getContext(), R.string.import_game_failed); }"
           if old not in s:
-              raise SystemExit("import callback block not found")
+              raise SystemExit("chooseExecutable call not found")
           s = s.replace(old, new, 1)
-          old_link = '        MSLink.createFile(dosPath, new File(desktopDir, shortcutName+".lnk"));'
-          new_link = '        try { MSLink.createFile(dosPath, new File(desktopDir, shortcutName+".lnk")); } catch (Throwable ignored) {}'
+          old_link = 'MSLink.createFile(dosPath, new File(desktopDir, shortcutName+".lnk"));'
+          new_link = 'try { MSLink.createFile(dosPath, new File(desktopDir, shortcutName+".lnk")); } catch (Throwable ignored) {}'
           if old_link not in s:
-              raise SystemExit("shortcut link line not found")
+              raise SystemExit("MSLink call not found")
           s = s.replace(old_link, new_link, 1)
           p.write_text(s)
           PY

@@ -51,6 +51,44 @@ jobs:
           git -C source/app apply --3way "$GITHUB_WORKSPACE/patches/update-crash-fix.patch"
           perl -0pi -e 's#(        refreshViewStyleMenuItem\(menu\.findItem\(R\.id\.menu_item_view_style\)\);)#$1\n        MenuItem importGameItem = menu.findItem(R.id.menu_item_import_game);\n        if (importGameItem != null) importGameItem.setOnMenuItemClickListener(item -> { openImportPicker(false); return true; });\n        MenuItem importFolderItem = menu.findItem(R.id.menu_item_import_game_folder);\n        if (importFolderItem != null) importFolderItem.setOnMenuItemClickListener(item -> { openImportPicker(true); return true; });#' source/app/app/src/main/java/com/winlator/ShortcutsFragment.java
           perl -0pi -e 's#https://github.com/189412453/winlator-cn/releases/latest/download/update.json#https://raw.githubusercontent.com/189412453/winlator-cn/main/update.json#g' source/app/app/src/main/java/com/winlator/core/UpdateManager.java
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("source/app/app/src/main/java/com/winlator/ShortcutsFragment.java")
+          s = p.read_text()
+          old = """                activity.runOnUiThread(() -> {
+                    preloaderDialog.close();
+                    if (!finalSuccess || executables.isEmpty()) {
+                        if (importedDir.exists()) com.winlator.core.FileUtils.delete(importedDir);
+                        AppUtils.showToast(getContext(), R.string.no_exe_found);
+                        return;
+                    }
+                    chooseExecutable(container, finalGameName, executables);
+                });"""
+          new = """                activity.runOnUiThread(() -> {
+                    try {
+                        preloaderDialog.close();
+                        if (!finalSuccess || executables.isEmpty()) {
+                            if (importedDir.exists()) com.winlator.core.FileUtils.delete(importedDir);
+                            AppUtils.showToast(getContext(), R.string.no_exe_found);
+                            return;
+                        }
+                        chooseExecutable(container, finalGameName, executables);
+                    }
+                    catch (Throwable e) {
+                        try { preloaderDialog.close(); } catch (Throwable ignored) {}
+                        AppUtils.showToast(getContext(), R.string.import_game_failed);
+                    }
+                });"""
+          if old not in s:
+              raise SystemExit("import callback block not found")
+          s = s.replace(old, new, 1)
+          old_link = '        MSLink.createFile(dosPath, new File(desktopDir, shortcutName+".lnk"));'
+          new_link = '        try { MSLink.createFile(dosPath, new File(desktopDir, shortcutName+".lnk")); } catch (Throwable ignored) {}'
+          if old_link not in s:
+              raise SystemExit("shortcut link line not found")
+          s = s.replace(old_link, new_link, 1)
+          p.write_text(s)
+          PY
           upstream_version=11.3
           version_code=$((100000 + GITHUB_RUN_NUMBER))
           version_name=${upstream_version}-CN.${GITHUB_RUN_NUMBER}
